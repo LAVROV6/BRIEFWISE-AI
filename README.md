@@ -13,7 +13,7 @@ A user pastes a project brief (the problem, the users, the goals, the expected f
 
 Briefs and their analyses are saved per user, so each user has a private workspace of past projects.
 
-> **Status:** early development. The core flow (register or log in → create a brief → analyse it → view the results) is implemented end to end. There are no automated tests yet. See [What's left to develop](#whats-left-to-develop).
+> **Status:** early development. The core flow (register or log in → create a brief → analyse it → view the results) is implemented end to end and covered by automated tests (47 tests across the API and web app). See [What's left to develop](#whats-left-to-develop).
 
 ---
 
@@ -28,7 +28,7 @@ Briefs and their analyses are saved per user, so each user has a private workspa
 | AI         | Google Gemini via `@google/genai`, using JSON response mode |
 | Frontend   | Next.js 16 (App Router), React 19, Tailwind CSS 4 |
 | Security   | Helmet, CORS limited to the web origin, rate limiting on AI calls |
-| Testing    | Vitest + Supertest (configured, but no tests yet) |
+| Testing    | Vitest 5. API: Supertest against a real Postgres test database, with Gemini mocked. Web: React Testing Library + jsdom |
 | CI         | GitHub Actions: build API, test API, build web |
 
 ---
@@ -147,8 +147,27 @@ npm run dev:web
 | Command          | What it does |
 |------------------|--------------|
 | `npm run build`  | Builds the API (`tsc`) and then the web app (`next build`) |
-| `npm test`       | Runs the API Vitest suite. **Currently exits 1 because there are no test files.** |
+| `npm test`       | Runs the API tests, then the web tests (see [Running the tests](#running-the-tests)) |
 | `npm run lint --workspace=@briefwise/web` | ESLint for the web app |
+
+### Running the tests
+
+```bash
+docker compose up -d db   # the API tests need Postgres
+npm test
+```
+
+- **API tests** (`apps/api/test/`) run against a separate database called **`briefwise_test`**. By default its URL is your root `.env` `DATABASE_URL` with the database name swapped, or you can set `TEST_DATABASE_URL` yourself. The test run creates the database, applies the migrations, and **truncates its tables between tests**. As a safeguard, the tests refuse to run against any database whose name doesn't end in `_test`. The Gemini SDK is mocked, so no API key is needed and nothing is billed.
+- **Web tests** (`apps/web/src/**/*.test.tsx`) render components in jsdom with `fetch` mocked, so they don't need the API running.
+
+| Suite | What it covers |
+|-------|----------------|
+| `auth.test.ts` | Register (hashing, email normalisation, validation, duplicates), login (same 401 for a wrong password and an unknown email), logout invalidates the session |
+| `briefs.test.ts` | `requireAuth` (missing, malformed, wrong-secret, expired and subject-less tokens), brief create/list/get/delete, validation, **cross-user access returns 404** |
+| `analysis.test.ts` | Analyse happy path (what is sent to Gemini, what is stored), latest analysis on the detail endpoint, ownership, unknown brief |
+| `analysis-errors.test.ts` | Empty, non-JSON and schema-invalid AI output returns 502 and stores nothing, provider errors don't leak details, the rate limit returns 429 after 10 requests |
+| `BriefDetail.test.tsx` | The **Analyse button**: request sent, button disabled while in flight, all result sections rendered, "Re-run analysis", errors shown and button re-enabled, previous results kept when a re-run fails, load errors |
+| `auth-pages.test.tsx` | Login and register call `/api/auth/*` (regression test for the old `/api/api` bug), show server errors, check password confirmation |
 
 ---
 
@@ -180,13 +199,16 @@ briefwise-ai/
 
 ## What's left to develop
 
-I gathered this list by reading every source file, type-checking the API (`tsc --noEmit` passes), and running the test command (it fails: "No test files found").
+I gathered this list by reading every source file. The API and web app type-check and build, and `npm test` passes.
 
-### 🔴 Blockers
+### ✅ Recently fixed
 
-1. **CI fails** at the `npm test` step because no test files exist yet (Vitest exits 1). See [Testing](#-testing-none-exist-yet).
-
-*Fixed:* the briefs list now lives at `/briefs`. `/briefs/:id` shows the brief with an **Analyse** button and the results. Login and register use the shared `apiRequest` helper (they previously called `/api/api/...`). `.env.example` now points at port `5433`.
+- The briefs list lives at `/briefs`. `/briefs/:id` shows the brief with an **Analyse** button and the results.
+- Login and register use the shared `apiRequest` helper (they previously called `/api/api/...`).
+- `.env.example` points at port `5433`, matching `docker-compose.yml`.
+- Next.js upgraded from 16.4.0 to 16.4.6, which fixes several critical advisories, including unauthenticated RCE.
+- Vitest upgraded from 2 to 5 (fixes critical advisories). The non-breaking `npm audit fix` updates, such as `body-parser` and `qs`, are applied.
+- Added API and web test suites. CI runs them against a Postgres service, along with `prisma validate` and lint.
 
 ### 🟠 Backend work
 
@@ -201,7 +223,7 @@ I gathered this list by reading every source file, type-checking the API (`tsc -
 - **Missing endpoints:** update a brief (`PATCH /briefs/:id`), list a brief's analysis history (the detail endpoint returns only the latest analysis), and paginate `GET /briefs`.
 - **Rate limiting:** the AI limiter keeps counts in memory and keys them by IP. Key it by `userId` and back it with a shared store (e.g. Redis) before running more than one instance. Add a limiter to `/auth/login` and `/auth/register` to slow down brute-force and credential-stuffing attempts.
 - **Remove unused or duplicate dependencies:** `openai` is installed but unused. The root `package.json` lists `bcryptjs@^3`, `jsonwebtoken`, and `@types/jsonwebtoken`, which duplicate the API's own versions (`bcryptjs@^2`).
-- **Add Prisma scripts** (`db:migrate`, `db:generate`, `db:studio`) and a `postinstall: prisma generate`, so a fresh clone and CI generate the client.
+- **Add Prisma scripts** (`db:migrate`, `db:generate`, `db:studio`) and a `postinstall: prisma generate`. CI currently runs `npx prisma generate` as an explicit step.
 - **Make `.env` loading explicit,** so it works the same whether you start the API from the repo root or from `apps/api`.
 
 ### 🟠 Frontend work
@@ -215,17 +237,16 @@ I gathered this list by reading every source file, type-checking the API (`tsc -
 - **`validators.ts` is unused and broken:** it imports `zod`, which is not a web dependency, and requires 12-character passwords where the server requires 8. Either add `zod` and use the file in the forms, or delete it.
 - **`BriefForm` button text:** it says "Analyze my brief", but it only saves the brief and opens the detail page.
 
-### 🟡 Testing (none exist yet)
+### 🟡 Testing gaps
 
-Following the standards in `claude.md`, the minimum suite is:
-
-- **API (Vitest + Supertest):** register and login (valid input, duplicate email, wrong password, bad input), `requireAuth` (missing, invalid, and expired token), brief CRUD, **cross-user access** (user B gets 404 for user A's brief), and analysis with Gemini mocked (success, invalid JSON, output that fails the schema, provider error, not configured).
-- **Unit:** `analysisOutputSchema` and `createBriefSchema` edge cases.
-- **Web:** component tests for `BriefForm` and `AnalysisResults`, plus one end-to-end test (e.g. Playwright) for register → create → analyse → view.
-- **CI:** add a Postgres service container for integration tests, and add steps for `lint` and `prisma validate`.
+- **End-to-end:** add one browser test (e.g. Playwright) that runs register → create → analyse → view against the real API.
+- **Untested UI:** `BriefForm`, the briefs list page, and `AnalysisResults` on its own (it is covered indirectly through `BriefDetail`).
+- **AI not configured:** the `503 AI_NOT_CONFIGURED` path isn't tested, because the env is read once at import.
+- **Fragile rate-limit test:** the counter lives in memory per test file, so the 429 test depends on how many requests earlier tests in `analysis-errors.test.ts` made. Making the limiter injectable (or keyed per user) would make this robust.
 
 ### 🟡 Security and production readiness
 
+- **Remaining `npm audit` findings (5 high):** `zod` needs the major upgrade from 3 to 4, which touches every schema. `deepmerge-ts` and `effect` come in through the Prisma CLI (dev tooling). `npm audit fix` couldn't fix them within Prisma 6, so it likely needs a newer Prisma.
 - **No real credentials in examples.** `.env.example` and `docker-compose.yml` contain a real-looking default DB password. Replace it with a placeholder such as `change_me`.
 - **CSRF:** cookie auth with `sameSite: "lax"` plus JSON-only bodies gives reasonable protection. If the web app and API end up on different sites in production, review the cookie settings and consider a CSRF token.
 - **Token revocation:** JWTs can't be revoked before they expire, so logout only clears the cookie. Consider short-lived access tokens with refresh tokens, or a server-side session/denylist.
