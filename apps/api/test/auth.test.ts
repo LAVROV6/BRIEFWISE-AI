@@ -113,3 +113,25 @@ describe("POST /api/auth/logout", () => {
     await agent.get("/api/briefs").expect(401);
   });
 });
+
+describe("GET /api/auth/me", () => {
+  it("returns the signed-in user", async () => {
+    const { agent, user } = await signedInAgent("me@example.com");
+
+    const response = await agent.get("/api/auth/me").expect(200);
+
+    expect(response.body.data).toEqual({ id: user.id, email: "me@example.com" });
+  });
+
+  it("returns 401 without a session", async () => {
+    const response = await request(app).get("/api/auth/me").expect(401);
+    expect(response.body.error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("returns 401 when the user behind a valid token no longer exists", async () => {
+    const { agent, user } = await signedInAgent();
+    await prisma.user.delete({ where: { id: user.id } });
+
+    await agent.get("/api/auth/me").expect(401);
+  });
+});

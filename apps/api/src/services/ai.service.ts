@@ -46,11 +46,20 @@ Rules:
 - Return only valid JSON, no Markdown fences and no text outside the JSON.
 - Use the exact keys and value types shown above.
 - If a section has no items, use an empty array.
+- "clarifications" contains questions that stakeholders have already
+  answered. Treat those answers as confirmed facts, update the
+  requirements accordingly, and do not ask those questions again.
 `;
+
+export interface ClarificationInput {
+  question: string;
+  answer: string;
+}
 
 export async function analyzeBrief(
   title: string,
   content: string,
+  clarifications: ClarificationInput[] = [],
 ): Promise<AnalysisOutput> {
   if (!env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
     throw new AppError(
@@ -69,15 +78,7 @@ export async function analyzeBrief(
         task: "Analyze this software project brief.",
         title,
         brief: content,
-        requiredOutput: {
-          summary: "A concise project summary",
-          functionalRequirements: [],
-          nonFunctionalRequirements: [],
-          ambiguities: [],
-          assumptions: [],
-          risks: [],
-          nextSteps: [],
-        },
+        clarifications,
       }),
       config: {
         systemInstruction: systemPrompt,
