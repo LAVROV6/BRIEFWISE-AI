@@ -13,7 +13,7 @@ export const analysisRepository = {
         briefId,
         model,
         summary: result.summary,
-        rawResult: JSON.parse(JSON.stringify(result)),
+        rawResult: result,
         requirements: {
           create: result.requirements.map((item) => ({
             description: item.description,

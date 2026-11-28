@@ -3,15 +3,13 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { env } from "../config/env.js";
 
 export const authRouter = Router();
 const prisma = new PrismaClient();
 
-const JWT_SECRET = process.env.JWT_SECRET;
-
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET is missing from the environment.");
-}
+const JWT_SECRET = env.JWT_SECRET;
+const JWT_EXPIRES_IN = env.JWT_EXPIRES_IN as jwt.SignOptions["expiresIn"];
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -71,7 +69,7 @@ authRouter.post(
     const token = jwt.sign(
       { sub: user.id, email: user.email },
       JWT_SECRET,
-      { expiresIn: "1d" }
+      { expiresIn: JWT_EXPIRES_IN }
     );
 
     res.cookie("briefwise_token", token, {
@@ -120,7 +118,7 @@ authRouter.post(
     const token = jwt.sign(
       { sub: user.id, email: user.email },
       JWT_SECRET,
-      { expiresIn: "1d" }
+      { expiresIn: JWT_EXPIRES_IN }
     );
 
     res.cookie("briefwise_token", token, {

@@ -16,7 +16,7 @@ export async function apiRequest<T>(
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      ...options.headers
+      ...(options.headers ?? {})
     }
   });
 
@@ -33,7 +33,20 @@ export async function apiRequest<T>(
     return undefined as T;
   }
 
-  const body = (await response.json()) as ApiResponse<T>;
+  const body = (await response.json()) as ApiResponse<T> | T | null;
 
-  return body.data;
+  if (
+    body &&
+    typeof body === "object" &&
+    "data" in body &&
+    body !== null &&
+    Object.prototype.hasOwnProperty.call(body, "data") &&
+    !Object.prototype.hasOwnProperty.call(body, "summary") &&
+    !Object.prototype.hasOwnProperty.call(body, "requirements") &&
+    !Object.prototype.hasOwnProperty.call(body, "errors")
+  ) {
+    return (body as ApiResponse<T>).data;
+  }
+
+  return body as T;
 }

@@ -29,7 +29,7 @@ export const analysisService = {
 
     const analysis = await analysisRepository.create(
       brief.id,
-      env.OPENAI_MODEL!,
+      env.GEMINI_MODEL ?? "gemini-1.5-flash",
       result
     );
 
