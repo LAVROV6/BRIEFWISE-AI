@@ -18,6 +18,11 @@ export interface Brief {
   updatedAt: string;
 }
 
+// GET /briefs/:id includes the latest analysis (at most one item).
+export interface BriefWithAnalyses extends Brief {
+  analyses: AnalysisResult[];
+}
+
 export interface Requirement {
   id: string;
   description: string;

@@ -4,9 +4,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+import { apiRequest } from "@/lib/api";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -47,28 +45,15 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/api/auth/register`, {
+      await apiRequest("/auth/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({
           email: normalizedEmail,
           password,
         }),
       });
 
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          data.message ||
-            data.error ||
-            "Unable to create your account. Please try again."
-        );
-      }
-
-      // This assumes registration also signs the user in.
-      // If your API requires a separate login, redirect to /login instead.
+      // The register endpoint sets the auth cookie, so the user is signed in.
       router.replace("/briefs");
       router.refresh();
     } catch (err) {
