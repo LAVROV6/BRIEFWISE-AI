@@ -3,6 +3,7 @@ import { app } from "../src/app.js";
 import { prisma } from "../src/config/prisma.js";
 import { assertIsTestDatabase } from "./test-database.js";
 import type { AnalysisOutput } from "../src/schemas/analysis.schema.js";
+import { analysisRepository } from "../src/repositories/analysis.repository.js";
 
 export { app, prisma };
 
@@ -40,7 +41,7 @@ export async function resetDatabase() {
   assertIsTestDatabase(process.env.DATABASE_URL ?? "");
 
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "Requirement", "Analysis", "Brief", "User" CASCADE'
+    'TRUNCATE TABLE "Requirement", "Analysis", "Clarification", "Brief", "User" CASCADE'
   );
 }
 
@@ -70,4 +71,9 @@ export async function createBrief(
 export function getCookie(response: request.Response, name: string) {
   const header = response.headers["set-cookie"] as unknown as string[] | undefined;
   return header?.find((cookie) => cookie.startsWith(`${name}=`));
+}
+
+/** Stores an analysis directly, without calling the API or the rate limiter. */
+export function seedAnalysis(briefId: string, result: AnalysisOutput = validAnalysis) {
+  return analysisRepository.create(briefId, "seeded-model", result);
 }

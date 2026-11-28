@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import type { Brief } from "@/types";
+import { exampleBriefs } from "@/lib/example-briefs";
 
 export default function BriefForm() {
   const router = useRouter();
@@ -55,6 +56,24 @@ export default function BriefForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-gray-600">Not sure where to start? Try an example:</span>
+        {exampleBriefs.map((example) => (
+          <button
+            key={example.label}
+            type="button"
+            onClick={() => {
+              setTitle(example.title);
+              setContent(example.content);
+              setError("");
+            }}
+            className="rounded-full border px-3 py-1 hover:bg-gray-50"
+          >
+            {example.label}
+          </button>
+        ))}
+      </div>
+
       <div>
         <label htmlFor="title" className="block font-medium">
           Project title
@@ -98,7 +117,7 @@ export default function BriefForm() {
         disabled={loading}
         className="rounded-lg bg-black px-5 py-3 text-white disabled:opacity-50"
       >
-        {loading ? "Saving brief..." : "Analyze my brief"}
+        {loading ? "Saving brief..." : "Save brief and continue"}
       </button>
     </form>
   );

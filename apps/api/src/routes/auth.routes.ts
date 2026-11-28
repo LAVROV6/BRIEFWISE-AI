@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
+import { requireAuth } from "../middleware/auth.middleware.js";
 
 export const authRouter = Router();
 const prisma = new PrismaClient();
@@ -147,3 +148,26 @@ authRouter.post("/logout", (_req, res) => {
 
   return res.json({ message: "Logged out successfully." });
 });
+
+// Return the signed-in user, so the frontend can tell whether a session is valid.
+authRouter.get(
+  "/me",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const user = await prisma.user.findUnique({
+      where: { id: req.userId },
+      select: { id: true, email: true },
+    });
+
+    if (!user) {
+      return res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Please log in to continue",
+        },
+      });
+    }
+
+    return res.json({ data: user });
+  })
+);

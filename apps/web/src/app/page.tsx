@@ -1,7 +1,16 @@
 import Link from "next/link";
 import BriefForm from "@/components/BriefForm";
+import { RequireAuth } from "@/lib/auth";
 
 export default function HomePage() {
+  return (
+    <RequireAuth>
+      <NewBrief />
+    </RequireAuth>
+  );
+}
+
+function NewBrief() {
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
       <header className="mb-12">

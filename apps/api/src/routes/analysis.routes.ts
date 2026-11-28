@@ -12,3 +12,5 @@ analysisRouter.post(
   aiRateLimiter,
   analysisController.create
 );
+
+analysisRouter.get("/:id", analysisController.get);

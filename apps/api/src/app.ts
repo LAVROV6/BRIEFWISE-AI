@@ -7,6 +7,7 @@ import cookieParser from "cookie-parser";
 import { briefRouter } from "./routes/brief.routes.js";
 import { analysisRouter } from "./routes/analysis.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
+import { requirementRouter } from "./routes/requirement.routes.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 
 
@@ -31,6 +32,7 @@ app.get("/health", (_req, res) => {
 app.use("/api/auth", authRouter);
 app.use("/api/briefs", briefRouter);
 app.use("/api/analyses", analysisRouter);
+app.use("/api/requirements", requirementRouter);
 
 app.use((_req, res) => {
   res.status(404).json({
