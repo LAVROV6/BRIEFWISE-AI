@@ -22,6 +22,7 @@ model Brief {
   id        String   @id @default(cuid())
   title     String
   content   String   @db.Text
+  // PENDING | ANALYSING | COMPLETED | FAILED
   status    String   @default("PENDING")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -29,9 +30,23 @@ model Brief {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  analyses Analysis[]
+  analyses       Analysis[]
+  clarifications Clarification[]
 
   @@index([userId, updatedAt])
+}
+
+// A stakeholder's answer to a question, fed into the next analysis.
+model Clarification {
+  id        String   @id @default(cuid())
+  question  String   @db.Text
+  answer    String   @db.Text
+  createdAt DateTime @default(now())
+
+  briefId String
+  brief   Brief  @relation(fields: [briefId], references: [id], onDelete: Cascade)
+
+  @@index([briefId, createdAt])
 }
 
 model Analysis {
@@ -54,7 +69,10 @@ model Requirement {
   description String   @db.Text
   type        String
   priority    String
+  // PROPOSED | ACCEPTED | REJECTED
+  status      String   @default("PROPOSED")
   createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
 
   analysisId String
   analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
