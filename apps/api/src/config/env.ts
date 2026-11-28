@@ -1,5 +1,16 @@
 
-import "dotenv/config";
+import { fileURLToPath } from "node:url";
+import { config } from "dotenv";
+
+// npm workspaces run the API with apps/api as the working directory, so
+// also load the repo-root .env. The first file wins, and variables that are
+// already set in the environment are never overridden.
+config({
+  path: [
+    ".env",
+    fileURLToPath(new URL("../../../../.env", import.meta.url))
+  ]
+});
 import { z } from "zod";
 
 const envSchema = z.object({

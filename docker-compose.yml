@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: briefwise
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-TREVOR}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
       POSTGRES_DB: briefwise
     ports:
       - "5433:5432"
