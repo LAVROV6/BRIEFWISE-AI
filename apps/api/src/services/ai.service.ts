@@ -102,6 +102,18 @@ export async function analyzeBrief(
 
     console.error("Gemini API request failed:", error);
 
+    // 402 = prepaid credits depleted, 429 = quota or rate limit exceeded.
+    // Both are problems with the AI account, not with the user's brief.
+    const providerStatus = (error as { status?: unknown } | null)?.status;
+
+    if (providerStatus === 402 || providerStatus === 429) {
+      throw new AppError(
+        503,
+        "AI_QUOTA_EXCEEDED",
+        "AI analysis is temporarily unavailable because the AI provider's quota has been used up. Please try again later.",
+      );
+    }
+
     throw new AppError(
       502,
       "AI_PROVIDER_ERROR",

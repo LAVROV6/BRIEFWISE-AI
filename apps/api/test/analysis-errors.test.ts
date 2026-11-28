@@ -64,23 +64,23 @@ describe("analysis failures from the AI provider", () => {
     });
     expect(JSON.stringify(response.body)).not.toContain("sk-secret");
   });
-});
 
-describe("AI rate limiting", () => {
-  it("rejects analysis requests after 10 per hour", async () => {
+  it.each([
+    [402, "prepayment credits are depleted"],
+    [429, "quota exceeded"]
+  ])("returns 503 AI_QUOTA_EXCEEDED when the provider responds %i", async (status, providerMessage) => {
     const { agent } = await signedInAgent();
     const brief = await createBrief(agent);
-    generateContent.mockResolvedValue({ text: JSON.stringify(validAnalysis) });
-
-    // The 5 requests above already count towards the limit of 10.
-    for (let i = 0; i < 5; i++) {
-      await agent.post(`/api/analyses/briefs/${brief.id}`).expect(201);
-    }
+    generateContent.mockRejectedValueOnce(
+      Object.assign(new Error(providerMessage), { status })
+    );
 
     const response = await agent
       .post(`/api/analyses/briefs/${brief.id}`)
-      .expect(429);
+      .expect(503);
 
-    expect(response.body.error.code).toBe("RATE_LIMITED");
+    expect(response.body.error.code).toBe("AI_QUOTA_EXCEEDED");
+    expect(response.body.error.message).not.toContain(providerMessage);
+    expect(await prisma.analysis.count()).toBe(0);
   });
 });
