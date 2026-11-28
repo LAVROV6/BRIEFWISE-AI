@@ -1,13 +1,21 @@
 
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import type { User } from "@/types";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { status, signIn } = useAuth();
+
+  // Already signed in: skip this page.
+  useEffect(() => {
+    if (status === "authenticated") router.replace("/briefs");
+  }, [status, router]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -45,7 +53,7 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      await apiRequest("/auth/register", {
+      const { user } = await apiRequest<{ user: User }>("/auth/register", {
         method: "POST",
         body: JSON.stringify({
           email: normalizedEmail,
@@ -54,8 +62,8 @@ export default function RegisterPage() {
       });
 
       // The register endpoint sets the auth cookie, so the user is signed in.
+      signIn(user);
       router.replace("/briefs");
-      router.refresh();
     } catch (err) {
       setError(
         err instanceof Error

@@ -6,8 +6,17 @@ import { apiRequest } from "@/lib/api";
 import type { Brief } from "@/types";
 import BriefCard from "@/components/BriefCard";
 import LoadingState from "@/components/LoadingState";
+import { RequireAuth } from "@/lib/auth";
 
 export default function BriefsPage() {
+  return (
+    <RequireAuth>
+      <BriefsList />
+    </RequireAuth>
+  );
+}
+
+function BriefsList() {
   const [briefs, setBriefs] = useState<Brief[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
