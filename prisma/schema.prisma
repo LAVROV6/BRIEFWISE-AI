@@ -1,0 +1,63 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  briefs Brief[]
+}
+
+model Brief {
+  id        String   @id @default(cuid())
+  title     String
+  content   String   @db.Text
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  analyses Analysis[]
+
+  @@index([userId, updatedAt])
+}
+
+model Analysis {
+  id        String   @id @default(cuid())
+  summary   String   @db.Text
+  rawResult Json
+  model     String
+  createdAt DateTime @default(now())
+
+  briefId String
+  brief   Brief @relation(fields: [briefId], references: [id], onDelete: Cascade)
+
+  requirements Requirement[]
+
+  @@index([briefId, createdAt])
+}
+
+model Requirement {
+  id          String   @id @default(cuid())
+  description String   @db.Text
+  type        String
+  priority    String
+  createdAt   DateTime @default(now())
+
+  analysisId String
+  analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([analysisId])
+}
