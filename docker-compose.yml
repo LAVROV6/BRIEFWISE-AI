@@ -1,0 +1,21 @@
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: briefwise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-TREVOR}
+      POSTGRES_DB: briefwise
+    ports:
+      - "5433:5432"
+    volumes:
+      - briefwise_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U briefwise -d briefwise"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  briefwise_db:
