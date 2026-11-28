@@ -25,6 +25,8 @@ export async function apiRequest<T>(
 
     throw new Error(
       body?.error?.message ??
+      // Auth routes currently return { message } instead of { error }.
+      body?.message ??
       `Request failed with status ${response.status}`
     );
   }
